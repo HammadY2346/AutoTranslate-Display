@@ -1,0 +1,17 @@
+<resources>
+    <string-array name="xposed_scope">
+        <item>com.coolapk.market</item>
+        <item>tv.danmaku.bili</item>
+        <item>com.xingin.xhs</item>
+        <item>com.taobao.taobao</item>
+        <item>com.taobao.idlefish</item>
+        <item>com.tencent.mm</item>
+        <item>com.sina.weibo</item>
+        <item>com.jingdong.app.mall</item>
+        <item>com.xunmeng.pinduoduo</item>
+        <item>com.zhihu.android</item>
+        <item>com.autonavi.minimap</item>
+        <item>com.baidu.BaiduMap</item>
+        <item>com.ss.android.ugc.aweme</item>
+    </string-array>
+</resources>

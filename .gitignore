@@ -1,0 +1,19 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+
+# IDE & Local config
+.idea/
+*.iml
+local.properties
+.DS_Store
+Thumbs.db
+
+# Downloaded artifacts & local chat backup
+dist/
+chatbackup.md

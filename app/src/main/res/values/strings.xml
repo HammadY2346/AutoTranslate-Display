@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">AutoTranslate Display</string>
+    <string name="xposed_description">Live Chinese-to-English in-place UI translator for CoolApk and Chinese apps (Dual-Mode: LSPosed + Accessibility Overlay)</string>
+    <string name="accessibility_service_label">AutoTranslate Live Overlay</string>
+    <string name="accessibility_service_description">Translates Chinese UI text live on screen via floating non-touchable labels when LSPosed hooks are unavailable.</string>
+    <string name="tile_label">AutoTranslate</string>
+    <string name="title_target_apps">Target Apps</string>
+    <string name="title_glossary">Glossary &amp; Cache</string>
+    <string name="title_settings">Engine &amp; Hook Settings</string>
+    <string name="sample_chinese_text">酷安今日热榜：小米15 Ultra 刷机与面具模块推荐，点击查看评论区</string>
+</resources>

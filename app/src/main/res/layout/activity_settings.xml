@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_primary"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Custom API &amp; Hook Options"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Custom API Provider"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <RadioGroup
+            android:id="@+id/rgProvider"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <RadioButton
+                android:id="@+id/rbOpenAi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="OpenAI Compatible (/v1/chat/completions)"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbGemini"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Google Gemini API"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbDeepL"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="DeepL API"
+                android:textColor="@color/text_primary" />
+        </RadioGroup>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="API Endpoint URL (OpenAI / DeepL)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etApiUrl"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="Model Name (e.g. gpt-4o-mini or gemini-2.0-flash)">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etApiModel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="API Key">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etApiKey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="LSPosed Hook Behavior"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchHints"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Translate Input Hints (TextView.setHint)"
+            android:textColor="@color/text_primary" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchToasts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Translate Toast Popups"
+            android:textColor="@color/text_primary" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchWebView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Experimental WebView DOM Translation"
+            android:textColor="@color/text_primary" />
+
+        <TextView
+            android:id="@+id/tvAlphaLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Overlay Opacity: 225"
+            android:textColor="@color/text_primary" />
+
+        <SeekBar
+            android:id="@+id/seekOverlayAlpha"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="175" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Localhost Hub Bridge Port">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etBridgePort"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:singleLine="true"
+                android:textColor="@color/text_primary" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="24dp"
+            android:text="Save Settings" />
+    </LinearLayout>
+</ScrollView>

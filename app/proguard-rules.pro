@@ -1,0 +1,3 @@
+-keep class com.autotranslate.display.xposed.** { *; }
+-keep class com.autotranslate.display.util.LSPosedStatus { *; }
+-dontwarn de.robv.android.xposed.**
