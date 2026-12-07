@@ -62,7 +62,7 @@ This repository includes `.github/workflows/build.yml`, which automatically runs
 ```bash
 gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon --stacktrace
 ```
-on every push to `main` and publishes `AutoTranslateDisplay-debug.apk` and `app-release-unsigned.apk` as workflow artifacts.
+on every push to `main` and publishes `AutoTranslateDisplay-debug.apk` and `app-release-unsigned.apk` to the repository's **GitHub Releases (`latest-build`)**.
 
 ---
 

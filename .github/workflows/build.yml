@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,10 +38,19 @@ jobs:
       - name: Rename debug APK
         run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk
 
-      - name: Upload APK artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: AutoTranslateDisplay-APKs
-          path: |
-            app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk
-            app/build/outputs/apk/release/*.apk
+      - name: Publish APKs to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest-build >/dev/null 2>&1; then
+            gh release upload latest-build \
+              app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk \
+              app/build/outputs/apk/release/app-release-unsigned.apk \
+              --clobber
+          else
+            gh release create latest-build \
+              app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk \
+              app/build/outputs/apk/release/app-release-unsigned.apk \
+              --title "AutoTranslate Display (Latest Build)" \
+              --notes "Automated CI build with unit tests passed. Install AutoTranslateDisplay-debug.apk on Android 8.0+."
+          fi
