@@ -138,7 +138,7 @@ class MainHook : IXposedHookLoadPackage {
             mainHandler.postDelayed({
                 invalidateScheduled = false
                 try {
-                    val decor = activeActivityRef?.get()?.window?.decorView ?: return@post
+                    val decor = activeActivityRef?.get()?.window?.decorView ?: return@postDelayed
                     decor.requestLayout()
                     decor.invalidate()
                 } catch (_: Throwable) {
