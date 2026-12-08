@@ -24,6 +24,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs inside each hooked target process (e.g., CoolApk).
@@ -32,8 +33,8 @@ import java.util.concurrent.Executors
 class HookTranslationClient(private val packageName: String) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val worker = Executors.newFixedThreadPool(2)
-    private val cache = LruCache<String, String>(5000)
+    private val worker = Executors.newFixedThreadPool(4)
+    private val cache = LruCache<String, String>(8000)
     private val googleFallback = GoogleFreeEngine()
 
     private val xPrefs: XSharedPreferences by lazy {
@@ -106,6 +107,15 @@ class HookTranslationClient(private val packageName: String) {
         }
     }
 
+    fun shouldTranslateCustomLayouts(): Boolean {
+        refreshPrefsIfNeeded()
+        return try {
+            xPrefs.getBoolean(PrefsManager.KEY_TRANSLATE_CUSTOM_LAYOUTS, true)
+        } catch (_: Throwable) {
+            true
+        }
+    }
+
     fun getCachedOrGlossary(raw: String): String? {
         val norm = CjkDetector.normalizeKey(raw)
         GlossaryManager.lookup(norm, cachedCustomGlossary)?.let { hit ->
@@ -127,6 +137,49 @@ class HookTranslationClient(private val packageName: String) {
             } else if (!flushScheduled) {
                 flushScheduled = true
                 mainHandler.postDelayed(flushRunnable, 60L)
+            }
+        }
+    }
+
+    fun enqueueAll(raws: List<String>, onAllDone: (Map<String, String>) -> Unit) {
+        val uniqueNorms = LinkedHashSet<String>()
+        for (raw in raws) {
+            val norm = CjkDetector.normalizeKey(raw)
+            if (norm.isNotEmpty()) uniqueNorms.add(norm)
+        }
+        if (uniqueNorms.isEmpty()) {
+            onAllDone(emptyMap())
+            return
+        }
+
+        val collected = LinkedHashMap<String, String>()
+        val missing = ArrayList<String>()
+        for (norm in uniqueNorms) {
+            val hit = getCachedOrGlossary(norm)
+            if (hit != null) {
+                collected[norm] = hit
+            } else {
+                missing.add(norm)
+            }
+        }
+
+        if (missing.isEmpty()) {
+            onAllDone(collected)
+            return
+        }
+
+        val remaining = AtomicInteger(missing.size)
+        val lock = Any()
+        for (norm in missing) {
+            enqueue(norm) { translated ->
+                val doneCount: Int
+                synchronized(lock) {
+                    collected[norm] = translated
+                    doneCount = remaining.decrementAndGet()
+                }
+                if (doneCount == 0) {
+                    onAllDone(HashMap(collected))
+                }
             }
         }
     }
@@ -215,8 +268,8 @@ class HookTranslationClient(private val packageName: String) {
     private fun tryViaLoopbackSocket(texts: List<String>, port: Int): Map<String, String>? {
         return try {
             Socket().use { sock ->
-                sock.connect(InetSocketAddress("127.0.0.1", port), 600)
-                sock.soTimeout = 8000
+                sock.connect(InetSocketAddress("127.0.0.1", port), 800)
+                sock.soTimeout = 20000
                 val writer = BufferedWriter(OutputStreamWriter(sock.getOutputStream(), StandardCharsets.UTF_8))
                 val reader = BufferedReader(InputStreamReader(sock.getInputStream(), StandardCharsets.UTF_8))
                 val req = JSONObject().put("texts", JSONArray(texts)).toString()

@@ -47,6 +47,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchHints.isChecked = prefs.translateHints
         binding.switchToasts.isChecked = prefs.translateToasts
         binding.switchWebView.isChecked = prefs.translateWebView
+        binding.switchCustomLayouts.isChecked = prefs.translateCustomLayouts
 
         val alpha = prefs.overlayAlpha
         binding.seekOverlayAlpha.progress = (alpha - 80).coerceIn(0, 175)
@@ -67,6 +68,7 @@ class SettingsActivity : AppCompatActivity() {
         prefs.translateHints = binding.switchHints.isChecked
         prefs.translateToasts = binding.switchToasts.isChecked
         prefs.translateWebView = binding.switchWebView.isChecked
+        prefs.translateCustomLayouts = binding.switchCustomLayouts.isChecked
 
         prefs.overlayAlpha = 80 + binding.seekOverlayAlpha.progress
         val port = binding.etBridgePort.text?.toString()?.toIntOrNull()

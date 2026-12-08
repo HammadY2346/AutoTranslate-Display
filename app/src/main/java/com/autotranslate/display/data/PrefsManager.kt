@@ -64,6 +64,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_TRANSLATE_WEBVIEW, false)
         set(value) = prefs.edit().putBoolean(KEY_TRANSLATE_WEBVIEW, value).apply()
 
+    var translateCustomLayouts: Boolean
+        get() = prefs.getBoolean(KEY_TRANSLATE_CUSTOM_LAYOUTS, true)
+        set(value) = prefs.edit().putBoolean(KEY_TRANSLATE_CUSTOM_LAYOUTS, value).apply()
+
     var overlayAlpha: Int
         get() = prefs.getInt(KEY_OVERLAY_ALPHA, 225).coerceIn(80, 255)
         set(value) = prefs.edit().putInt(KEY_OVERLAY_ALPHA, value.coerceIn(80, 255)).apply()
@@ -100,6 +104,7 @@ class PrefsManager(context: Context) {
         const val KEY_TRANSLATE_HINTS = "translate_hints"
         const val KEY_TRANSLATE_TOASTS = "translate_toasts"
         const val KEY_TRANSLATE_WEBVIEW = "translate_webview"
+        const val KEY_TRANSLATE_CUSTOM_LAYOUTS = "translate_custom_layouts"
         const val KEY_OVERLAY_ALPHA = "overlay_alpha"
         const val KEY_BRIDGE_PORT = "bridge_port"
         const val KEY_CUSTOM_GLOSSARY = "custom_glossary_json"
@@ -127,7 +132,10 @@ class PrefsManager(context: Context) {
             "com.zhihu.android",
             "com.autonavi.minimap",
             "com.baidu.BaiduMap",
-            "com.ss.android.ugc.aweme"
+            "com.ss.android.ugc.aweme",
+            "cn.nubia.bbs",
+            "com.nubia.bbs",
+            "com.redmagic.bbs"
         )
 
         fun parseGlossaryJson(raw: String): Map<String, String> {

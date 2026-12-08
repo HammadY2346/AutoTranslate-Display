@@ -13,5 +13,8 @@
         <item>com.autonavi.minimap</item>
         <item>com.baidu.BaiduMap</item>
         <item>com.ss.android.ugc.aweme</item>
+        <item>cn.nubia.bbs</item>
+        <item>com.nubia.bbs</item>
+        <item>com.redmagic.bbs</item>
     </string-array>
 </resources>

@@ -4,6 +4,7 @@ import com.autotranslate.display.util.BatchCodec
 import org.json.JSONArray
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -11,6 +12,7 @@ import java.nio.charset.StandardCharsets
 
 /**
  * Free Google Translate endpoint client using HttpURLConnection + BatchCodec.
+ * Uses POST for long payloads to avoid URL length (HTTP 414) failures on long posts.
  */
 class GoogleFreeEngine : TranslationEngine {
 
@@ -19,7 +21,7 @@ class GoogleFreeEngine : TranslationEngine {
     override fun translateBatch(texts: List<String>): Map<String, String> {
         if (texts.isEmpty()) return emptyMap()
         val results = LinkedHashMap<String, String>()
-        for (chunk in texts.distinct().chunked(20)) {
+        for (chunk in chunkBySize(texts)) {
             if (chunk.size == 1) {
                 val single = translateSingle(chunk[0])
                 if (!single.isNullOrBlank()) {
@@ -54,13 +56,30 @@ class GoogleFreeEngine : TranslationEngine {
         if (text.isBlank()) return null
         return try {
             val encoded = URLEncoder.encode(text, StandardCharsets.UTF_8.name())
-            val endpoint =
-                "https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t&q=$encoded"
-            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 6000
-                readTimeout = 8000
-                setRequestProperty("User-Agent", "Mozilla/5.0")
+            val conn = if (encoded.length <= 1000) {
+                val endpoint =
+                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t&q=$encoded"
+                (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 15000
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                }
+            } else {
+                val endpoint =
+                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t"
+                (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 8000
+                    readTimeout = 15000
+                    setRequestProperty("User-Agent", "Mozilla/5.0")
+                    setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                }.also { c ->
+                    OutputStreamWriter(c.outputStream, StandardCharsets.UTF_8).use {
+                        it.write("q=$encoded")
+                    }
+                }
             }
             try {
                 val code = conn.responseCode
@@ -77,6 +96,36 @@ class GoogleFreeEngine : TranslationEngine {
     }
 
     companion object {
+        fun chunkBySize(
+            texts: List<String>,
+            maxItems: Int = 12,
+            maxChars: Int = 1000
+        ): List<List<String>> {
+            val distinct = texts.distinct()
+            if (distinct.isEmpty()) return emptyList()
+
+            val chunks = ArrayList<List<String>>()
+            var current = ArrayList<String>()
+            var currentChars = 0
+
+            for (item in distinct) {
+                val itemLen = item.length
+                val wouldExceedItems = current.size >= maxItems
+                val wouldExceedChars = current.isNotEmpty() && (currentChars + itemLen > maxChars)
+                if (wouldExceedItems || wouldExceedChars) {
+                    chunks.add(current)
+                    current = ArrayList()
+                    currentChars = 0
+                }
+                current.add(item)
+                currentChars += itemLen
+            }
+            if (current.isNotEmpty()) {
+                chunks.add(current)
+            }
+            return chunks
+        }
+
         fun parseGtxResponse(json: String): String? {
             return try {
                 val root = JSONArray(json)
