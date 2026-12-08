@@ -11,12 +11,14 @@ class SpannedSegmenterTest {
     @Test
     fun splitsCoolApkPostWithTrailingEmojis() {
         val text = "散了吧、类原生项目告废、惨败收场[e1][e2]"
-        val ranges = listOf(SpanRange(17, 21), SpanRange(21, 25))
+        val e1 = text.indexOf("[e1]")
+        val e2 = text.indexOf("[e2]")
+        val ranges = listOf(SpanRange(e1, e1 + 4), SpanRange(e2, e2 + 4))
         val segments = SpannedSegmenter.split(text, ranges)
 
         assertEquals(2, segments.size)
-        assertEquals(Segment.Text(0, 17, "散了吧、类原生项目告废、惨败收场"), segments[0])
-        assertEquals(Segment.Protected(17, 25), segments[1])
+        assertEquals(Segment.Text(0, e1, "散了吧、类原生项目告废、惨败收场"), segments[0])
+        assertEquals(Segment.Protected(e1, text.length), segments[1])
     }
 
     @Test
