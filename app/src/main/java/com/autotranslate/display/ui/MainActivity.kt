@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.autotranslate.display.BuildConfig
 import com.autotranslate.display.R
 import com.autotranslate.display.accessibility.ScreenTranslateAccessibilityService
 import com.autotranslate.display.data.PrefsManager
@@ -153,9 +154,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshStatusCards() {
-        val lsposedActive = LSPosedStatus.isModuleActive()
+        val lsposedActive = LSPosedStatus.isModuleActive(this)
         binding.tvLsposedStatus.text = if (lsposedActive) {
-            "LSPosed Module: ACTIVE (In-Place Hook Ready)"
+            "LSPosed Module: ACTIVE (v${BuildConfig.VERSION_NAME} • In-Place Hook Ready)"
         } else {
             "LSPosed Module: Inactive (Enable in LSPosed Manager & select CoolApk)"
         }

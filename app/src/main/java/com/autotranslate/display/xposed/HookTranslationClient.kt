@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class HookTranslationClient(private val packageName: String) {
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
     private val worker = Executors.newFixedThreadPool(4)
     private val cache = LruCache<String, String>(8000)
     private val googleFallback = GoogleFreeEngine()

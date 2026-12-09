@@ -10,12 +10,22 @@ import org.json.JSONObject
  */
 class PrefsManager(context: Context) {
 
+    val isWorldReadableActive: Boolean
+
     @Suppress("DEPRECATION")
     @SuppressLint("WorldReadableFiles")
-    private val prefs: SharedPreferences = try {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_WORLD_READABLE)
-    } catch (_: SecurityException) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences
+
+    init {
+        var worldReadable = false
+        prefs = try {
+            val p = context.getSharedPreferences(PREFS_NAME, Context.MODE_WORLD_READABLE)
+            worldReadable = true
+            p
+        } catch (_: SecurityException) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        }
+        isWorldReadableActive = worldReadable
     }
 
     var isEnabled: Boolean

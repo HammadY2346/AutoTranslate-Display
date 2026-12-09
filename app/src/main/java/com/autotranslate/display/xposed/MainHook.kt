@@ -40,7 +40,7 @@ import java.util.WeakHashMap
  */
 class MainHook : IXposedHookLoadPackage {
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler: Handler by lazy { Handler(Looper.getMainLooper()) }
 
     private val isApplying = object : ThreadLocal<Boolean>() {
         override fun initialValue(): Boolean = false
@@ -86,10 +86,11 @@ class MainHook : IXposedHookLoadPackage {
 
     private fun hookSelfStatus(classLoader: ClassLoader) {
         try {
+            val statusClass = XposedHelpers.findClass(LSPosedStatus::class.java.name, classLoader)
+            XposedHelpers.setStaticBooleanField(statusClass, "selfHooked", true)
             XposedHelpers.findAndHookMethod(
-                LSPosedStatus::class.java.name,
-                classLoader,
-                "isModuleActive",
+                statusClass,
+                "isSelfHooked",
                 XC_MethodReplacement.returnConstant(true)
             )
         } catch (t: Throwable) {
