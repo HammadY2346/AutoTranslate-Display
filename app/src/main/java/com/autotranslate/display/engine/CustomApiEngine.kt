@@ -160,6 +160,72 @@ class CustomApiEngine(
         }
     }
 
+    /**
+     * Uses the configured OpenAI or Gemini API key to produce 4 native Chinese search queries
+     * tailored for CoolApk / RedMagic BBS forum search. Returns empty list if unconfigured.
+     */
+    fun generateSmartChineseQueries(englishQuery: String): List<Pair<String, String>> {
+        val apiKey = keyProvider()
+        if (apiKey.isBlank() || englishQuery.isBlank()) return emptyList()
+        val provider = providerProvider()
+        if (provider != PrefsManager.PROVIDER_OPENAI && provider != PrefsManager.PROVIDER_GEMINI) {
+            return emptyList()
+        }
+
+        val systemInstruction =
+            "You help an English user search Chinese Android/tech forums (CoolApk 酷安, RedMagic BBS 红魔社区). " +
+                "Convert the user's English search intent into 4 effective Chinese search queries using real Chinese modding/tech terms " +
+                "(e.g. 刷机, 类原生, 面具, 解BL, 救砖, 9008, 充电分离, 断流, 温控, 谷歌框架). " +
+                "Return ONLY a JSON array of 4 objects: [{\"zh\":\"...\",\"hint\":\"short English explanation\"}]."
+
+        val rawResponse = if (provider == PrefsManager.PROVIDER_GEMINI) {
+            val chosenModel = modelProvider().ifBlank { "gemini-2.0-flash" }
+            val endpoint =
+                "https://generativelanguage.googleapis.com/v1beta/models/$chosenModel:generateContent?key=$apiKey"
+            val payload = JSONObject().apply {
+                put("contents", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("parts", JSONArray().apply {
+                            put(JSONObject().apply { put("text", "$systemInstruction\n\nUser query: $englishQuery") })
+                        })
+                    })
+                })
+                put("generationConfig", JSONObject().apply { put("temperature", 0.2) })
+            }
+            val body = postJson(endpoint, payload.toString(), emptyMap()) ?: return emptyList()
+            try {
+                JSONObject(body).getJSONArray("candidates")
+                    .getJSONObject(0).getJSONObject("content")
+                    .getJSONArray("parts").getJSONObject(0).getString("text")
+            } catch (_: Exception) {
+                return emptyList()
+            }
+        } else {
+            val targetUrl = urlProvider().ifBlank { "https://api.openai.com/v1/chat/completions" }
+            val payload = JSONObject().apply {
+                put("model", modelProvider().ifBlank { "gpt-4o-mini" })
+                put("temperature", 0.2)
+                put("messages", JSONArray().apply {
+                    put(JSONObject().apply { put("role", "system"); put("content", systemInstruction) })
+                    put(JSONObject().apply { put("role", "user"); put("content", englishQuery) })
+                })
+            }
+            val body = postJson(
+                url = targetUrl,
+                body = payload.toString(),
+                headers = mapOf("Authorization" to "Bearer $apiKey")
+            ) ?: return emptyList()
+            try {
+                JSONObject(body).getJSONArray("choices")
+                    .getJSONObject(0).getJSONObject("message").getString("content")
+            } catch (_: Exception) {
+                return emptyList()
+            }
+        }
+
+        return parseSmartQueryResponse(rawResponse)
+    }
+
     private fun postJson(
         url: String,
         body: String,
@@ -212,6 +278,32 @@ class CustomApiEngine(
                 }
             }
             return map
+        }
+
+        fun parseSmartQueryResponse(rawText: String): List<Pair<String, String>> {
+            return try {
+                val trimmed = rawText.trim()
+                    .removePrefix("```json")
+                    .removePrefix("```")
+                    .removeSuffix("```")
+                    .trim()
+                val startIdx = trimmed.indexOf('[')
+                val endIdx = trimmed.lastIndexOf(']')
+                if (startIdx < 0 || endIdx <= startIdx) return emptyList()
+                val arr = JSONArray(trimmed.substring(startIdx, endIdx + 1))
+                val out = ArrayList<Pair<String, String>>()
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val zh = obj.optString("zh", "").trim()
+                    val hint = obj.optString("hint", "").trim()
+                    if (zh.isNotEmpty()) {
+                        out.add(zh to hint.ifEmpty { "AI-tailored Chinese forum search" })
+                    }
+                }
+                out
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
     }
 }

@@ -52,13 +52,21 @@ class GoogleFreeEngine : TranslationEngine {
         return results
     }
 
-    fun translateSingle(text: String): String? {
+    fun translateEnToZh(text: String): String? {
+        return translateSingle(text, sourceLang = "en", targetLang = "zh-CN")
+    }
+
+    fun translateSingle(
+        text: String,
+        sourceLang: String = "zh-CN",
+        targetLang: String = "en"
+    ): String? {
         if (text.isBlank()) return null
         return try {
             val encoded = URLEncoder.encode(text, StandardCharsets.UTF_8.name())
             val conn = if (encoded.length <= 1000) {
                 val endpoint =
-                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t&q=$encoded"
+                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$sourceLang&tl=$targetLang&dt=t&q=$encoded"
                 (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 8000
@@ -67,7 +75,7 @@ class GoogleFreeEngine : TranslationEngine {
                 }
             } else {
                 val endpoint =
-                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t"
+                    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=$sourceLang&tl=$targetLang&dt=t"
                 (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     doOutput = true

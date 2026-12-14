@@ -95,6 +95,17 @@
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 
+                <TextView
+                    android:id="@+id/tvFloatingAssistStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_status_chip"
+                    android:padding="10dp"
+                    android:text="Floating Assist (Image OCR + Smart Search): Stopped"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -128,6 +139,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Start Hub Bridge Service" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnToggleFloatingAssist"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Start Floating Bubble (Image OCR &amp; Search)" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

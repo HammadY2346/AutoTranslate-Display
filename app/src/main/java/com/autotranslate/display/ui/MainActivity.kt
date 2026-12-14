@@ -3,6 +3,7 @@ package com.autotranslate.display.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -17,6 +18,7 @@ import com.autotranslate.display.data.PrefsManager
 import com.autotranslate.display.databinding.ActivityMainBinding
 import com.autotranslate.display.engine.TranslationRepository
 import com.autotranslate.display.ipc.TranslationHubService
+import com.autotranslate.display.overlay.FloatingAssistService
 import com.autotranslate.display.util.LSPosedStatus
 import com.autotranslate.display.util.RootHelper
 import kotlinx.coroutines.Dispatchers
@@ -70,10 +72,11 @@ class MainActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val res = withContext(Dispatchers.IO) {
                     RootHelper.grantNotificationPermissionViaRoot(this@MainActivity)
+                    RootHelper.grantOverlayPermissionViaRoot(this@MainActivity)
                     RootHelper.enableAccessibilityViaRoot(this@MainActivity)
                 }
                 val msg = if (res.success) {
-                    "Accessibility enabled via Root!"
+                    "Accessibility & Overlay permissions enabled via Root!"
                 } else {
                     "Root auto-enable failed: ${res.output}"
                 }
@@ -101,6 +104,48 @@ class MainActivity : AppCompatActivity() {
                     startService(intent)
                 }
                 binding.btnToggleHub.postDelayed({ refreshStatusCards() }, 300)
+            }
+        }
+
+        binding.btnToggleFloatingAssist.setOnClickListener {
+            if (FloatingAssistService.isRunning) {
+                startService(
+                    Intent(this, FloatingAssistService::class.java)
+                        .setAction(FloatingAssistService.ACTION_STOP)
+                )
+                binding.btnToggleFloatingAssist.postDelayed({ refreshStatusCards() }, 300)
+                return@setOnClickListener
+            }
+
+            lifecycleScope.launch {
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    withContext(Dispatchers.IO) {
+                        RootHelper.grantOverlayPermissionViaRoot(this@MainActivity)
+                        RootHelper.grantNotificationPermissionViaRoot(this@MainActivity)
+                    }
+                }
+                if (!Settings.canDrawOverlays(this@MainActivity)) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Enable 'Display over other apps' for AutoTranslate Display",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:$packageName")
+                        )
+                    )
+                    return@launch
+                }
+
+                val intent = Intent(this@MainActivity, FloatingAssistService::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent)
+                } else {
+                    startService(intent)
+                }
+                binding.btnToggleFloatingAssist.postDelayed({ refreshStatusCards() }, 300)
             }
         }
 
@@ -181,6 +226,21 @@ class MainActivity : AppCompatActivity() {
             "Localhost Hub Bridge: Stopped"
         }
         binding.btnToggleHub.text = if (hubRunning) "Stop Hub Bridge Service" else "Start Hub Bridge Service"
+
+        val assistRunning = FloatingAssistService.isRunning
+        binding.tvFloatingAssistStatus.text = if (assistRunning) {
+            "Floating Assist (Image OCR + Smart Search): RUNNING"
+        } else {
+            "Floating Assist (Image OCR + Smart Search): Stopped"
+        }
+        binding.tvFloatingAssistStatus.setTextColor(
+            ContextCompat.getColor(this, if (assistRunning) R.color.accent_green else R.color.text_secondary)
+        )
+        binding.btnToggleFloatingAssist.text = if (assistRunning) {
+            "Stop Floating Bubble"
+        } else {
+            "Start Floating Bubble (Image OCR & Search)"
+        }
 
         lifecycleScope.launch {
             val rooted = withContext(Dispatchers.IO) { RootHelper.isRootAvailable() }

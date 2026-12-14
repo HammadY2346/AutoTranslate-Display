@@ -8,11 +8,10 @@ Instead of manually taking screenshots or tapping floating bubbles, AutoTranslat
 
 ## Key Features
 
-### 1. Dual-Mode Translation Architecture
+### 1. Dual-Mode Live UI Translation (CoolApk & RedMagic BBS)
 - **Mode A — LSPosed In-Place Hook (Root / Zygisk + LSPosed, Recommended):**
-  - Hooks `TextView.setText`, `TextView.setHint`, `Toast.makeText`, `Toolbar.setTitle`/`setSubtitle`, and optional `WebView` DOM text inside scoped apps.
-  - Replaces Chinese text **directly inside the app's native UI widgets** with zero screen overlays, zero touch blocking, and zero screenshot permissions.
-  - Uses `ThreadLocal` recursion guards, skips `EditText` (never alters user input), skips `ReplacementSpan`/`ImageSpan` (preserves CoolApk emojis & badges), and validates `WeakHashMap<TextView, String>` references so fast `RecyclerView` scrolling never misplaces text.
+  - Hooks `TextView.setText`, `TextView.append`, `TextView.onPreDraw`, `TextView.setHint`, `Toast.makeText`, `Toolbar.setTitle`/`setSubtitle`, `StaticLayout`/`BoringLayout`/`Layout.draw`, custom **RedMagic BBS (`cn.nubia.bbs`)** widgets (`LabelTextView.setOriginalText`, `ExpandableTextView.setOriginalText`, `updateForRecyclerView`), and optional `WebView` DOM text inside scoped apps.
+  - Replaces Chinese text **directly inside the app's native UI widgets** with zero touch blocking. Translates `Spanned` posts containing emojis or inline link icons via `SpannedSegmenter` while keeping embedded drawables and clickable links intact.
   - Uses a **3-tier IPC fallback** from inside the hooked app:
     1. `ContentProvider` (`content://com.autotranslate.display.provider`)
     2. Loopback TCP JSON Bridge (`127.0.0.1:18923` via `TranslationHubService` — bypasses Android 11+ package visibility and app cleartext blocks)
@@ -20,7 +19,12 @@ Instead of manually taking screenshots or tapping floating bubbles, AutoTranslat
 
 - **Mode B — Accessibility Live Overlay (Fallback / Non-LSPosed):**
   - Uses `AccessibilityService` + `TYPE_ACCESSIBILITY_OVERLAY` to draw crisp, non-touchable (`FLAG_NOT_TOUCHABLE`) translated labels over visible Chinese text nodes on screen.
-  - Includes **Root 1-Tap Auto-Enable** (`su -c settings put secure enabled_accessibility_services ...`) so rooted devices can enable the Accessibility service without hunting through Android Settings.
+  - Includes **Root 1-Tap Auto-Enable** (`su -c ...`) so rooted devices can enable Accessibility, Overlay, and Notification permissions in one tap.
+
+### 2. Floating Assist Bubble: Live Image OCR & Smart Chinese Search
+Tap **Start Floating Bubble (Image OCR & Search)** in AutoTranslate Display to get a draggable `译 • Assist` pill over CoolApk, RedMagic BBS, or any Chinese app:
+- **Live On-Screen Image Translation (`Scan Images`):** Captures the current screen (`su -c screencap -p`, or Accessibility `takeScreenshot` fallback), runs bundled on-device **ML Kit Chinese OCR**, and displays English translation cards directly over text inside images, screenshots, and banners (tap any card to copy).
+- **Smart Chinese Search Helper:** Type what you are looking for in plain English (e.g., `redmagic 10 pro custom rom wifi fix`) and generate 3–5 idiomatic Chinese forum/CoolApk/BBS search queries using built-in Chinese modding/tech slang (`红魔10Pro`, `刷机`, `类原生`, `面具`, `解BL`, `救砖`, `充电分离`, `断流`) + EN→ZH translation (plus optional OpenAI/Gemini API refinement). Tap **Auto-Fill Search** (when Accessibility is enabled) or **Copy** to search immediately.
 
 ### 2. Multi-Engine Chinese → English Pipeline
 Every string passes through a 4-stage pipeline:

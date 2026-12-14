@@ -1,9 +1,13 @@
 package com.autotranslate.display.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.autotranslate.display.data.PrefsManager
@@ -36,6 +40,7 @@ class ScreenTranslateAccessibilityService : AccessibilityService() {
         prefs = PrefsManager(this)
         overlay = OverlayRenderer(this)
         isServiceConnected = true
+        activeInstance = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -141,12 +146,78 @@ class ScreenTranslateAccessibilityService : AccessibilityService() {
         }
     }
 
+    fun fillActiveInputText(text: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        val target = if (focused != null && focused.isEditable && focused.packageName != packageName) {
+            focused
+        } else {
+            findFirstEditableNode(root, 0)
+        } ?: return false
+
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    }
+
+    private fun findFirstEditableNode(node: AccessibilityNodeInfo?, depth: Int): AccessibilityNodeInfo? {
+        if (node == null || depth > 24) return null
+        if (node.isVisibleToUser && node.isEditable && node.packageName != packageName) {
+            return node
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            val found = findFirstEditableNode(child, depth + 1)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    fun captureScreenViaAccessibility(callback: (Bitmap?) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            callback(null)
+            return
+        }
+        try {
+            takeScreenshot(
+                Display.DEFAULT_DISPLAY,
+                mainExecutor,
+                object : TakeScreenshotCallback {
+                    override fun onSuccess(screenshot: ScreenshotResult) {
+                        val hwBuffer = screenshot.hardwareBuffer
+                        val colorSpace = screenshot.colorSpace
+                        var bitmap: Bitmap? = null
+                        try {
+                            val hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, colorSpace)
+                            bitmap = hwBitmap?.copy(Bitmap.Config.ARGB_8888, false)
+                            hwBitmap?.recycle()
+                        } catch (_: Throwable) {
+                        } finally {
+                            hwBuffer.close()
+                        }
+                        callback(bitmap)
+                    }
+
+                    override fun onFailure(errorCode: Int) {
+                        callback(null)
+                    }
+                }
+            )
+        } catch (_: Throwable) {
+            callback(null)
+        }
+    }
+
     override fun onInterrupt() {
         overlay.clear()
     }
 
     override fun onDestroy() {
         isServiceConnected = false
+        if (activeInstance === this) {
+            activeInstance = null
+        }
         mainHandler.removeCallbacksAndMessages(null)
         overlay.clear()
         worker.shutdownNow()
@@ -156,6 +227,10 @@ class ScreenTranslateAccessibilityService : AccessibilityService() {
     companion object {
         @Volatile
         var isServiceConnected: Boolean = false
+            private set
+
+        @Volatile
+        var activeInstance: ScreenTranslateAccessibilityService? = null
             private set
     }
 }

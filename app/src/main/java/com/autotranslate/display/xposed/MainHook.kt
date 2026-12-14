@@ -68,6 +68,7 @@ class MainHook : IXposedHookLoadPackage {
             return
         }
 
+        XposedBridge.log("AutoTranslateDisplay v${BuildConfig.VERSION_NAME}: attached to ${lpparam.packageName}")
         val client = HookTranslationClient(lpparam.packageName)
 
         hookApplicationContext(client)
@@ -76,6 +77,7 @@ class MainHook : IXposedHookLoadPackage {
         hookTextViewCharArray(client)
         hookTextViewAppend(client)
         hookTextViewPreDraw(client)
+        hookZealerBbsWidgets(lpparam.classLoader, client)
         hookTextViewHints(client)
         hookToasts(client)
         hookToolbars(lpparam.classLoader, client)
@@ -259,6 +261,124 @@ class MainHook : IXposedHookLoadPackage {
                 }
             )
         } catch (_: Throwable) {
+        }
+    }
+
+    private fun hookZealerBbsWidgets(classLoader: ClassLoader, client: HookTranslationClient) {
+        val originalTextClasses = listOf(
+            "com.zealer.common.widget.powertext.LabelTextView",
+            "com.zealer.common.widget.powertext.ExpandableTextView"
+        )
+        for (clsName in originalTextClasses) {
+            try {
+                val cls = XposedHelpers.findClassIfExists(clsName, classLoader) ?: continue
+                XposedBridge.hookAllMethods(
+                    cls,
+                    "setOriginalText",
+                    object : XC_MethodHook() {
+                        override fun beforeHookedMethod(param: MethodHookParam) {
+                            if (isApplying.get() == true) return
+                            if (!client.isTranslationActive()) return
+                            if (param.args.isNullOrEmpty()) return
+                            val tv = param.thisObject as? TextView ?: return
+                            val cs = param.args[0] as? CharSequence ?: return
+                            val raw = cs.toString()
+                            if (!CjkDetector.shouldTranslate(raw)) return
+
+                            val resolved = tryResolveSync(cs, client)
+                            if (resolved != null) {
+                                synchronized(pendingViewTexts) { pendingViewTexts.remove(tv) }
+                                param.args[0] = resolved
+                                return
+                            }
+
+                            enqueueForCustomSetter(tv, cs, client) { targetTv, translatedCs ->
+                                XposedHelpers.callMethod(targetTv, "setOriginalText", translatedCs)
+                            }
+                        }
+                    }
+                )
+            } catch (_: Throwable) {
+            }
+        }
+
+        try {
+            val expandCls = XposedHelpers.findClassIfExists(
+                "com.zealer.common.widget.expand.ExpandableTextView",
+                classLoader
+            )
+            if (expandCls != null) {
+                XposedBridge.hookAllMethods(
+                    expandCls,
+                    "updateForRecyclerView",
+                    object : XC_MethodHook() {
+                        override fun beforeHookedMethod(param: MethodHookParam) {
+                            if (isApplying.get() == true) return
+                            if (!client.isTranslationActive()) return
+                            if (param.args.isNullOrEmpty()) return
+                            val tv = param.thisObject as? TextView ?: return
+                            val cs = param.args[0] as? CharSequence ?: return
+                            val raw = cs.toString()
+                            if (!CjkDetector.shouldTranslate(raw)) return
+
+                            val resolved = tryResolveSync(cs, client)
+                            if (resolved != null) {
+                                synchronized(pendingViewTexts) { pendingViewTexts.remove(tv) }
+                                param.args[0] = resolved
+                                return
+                            }
+
+                            enqueueForCustomSetter(tv, cs, client) { targetTv, translatedCs ->
+                                targetTv.text = translatedCs
+                            }
+                        }
+                    }
+                )
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun enqueueForCustomSetter(
+        tv: TextView,
+        cs: CharSequence,
+        client: HookTranslationClient,
+        applyTranslated: (TextView, CharSequence) -> Unit
+    ) {
+        val raw = cs.toString()
+        val ranges = extractReplacementRanges(cs)
+        val tvRef = WeakReference(tv)
+        synchronized(pendingViewTexts) { pendingViewTexts[tv] = raw }
+
+        if (ranges.isEmpty()) {
+            client.enqueue(raw) { translated ->
+                val targetTv = tvRef.get() ?: return@enqueue
+                val expected = synchronized(pendingViewTexts) { pendingViewTexts[targetTv] }
+                if (expected == raw) {
+                    synchronized(pendingViewTexts) { pendingViewTexts.remove(targetTv) }
+                    synchronized(checkedPreDrawTexts) { checkedPreDrawTexts[targetTv] = translated }
+                    applySafely { applyTranslated(targetTv, translated) }
+                }
+            }
+        } else {
+            val segments = SpannedSegmenter.split(raw, ranges)
+            val cjkPieces = segments.filterIsInstance<SpannedSegmenter.Segment.Text>()
+                .map { it.content }
+                .filter { CjkDetector.shouldTranslate(it) }
+            if (cjkPieces.isEmpty()) return
+
+            client.enqueueAll(cjkPieces) { translatedMap ->
+                val targetTv = tvRef.get() ?: return@enqueueAll
+                val expected = synchronized(pendingViewTexts) { pendingViewTexts[targetTv] }
+                if (expected == raw) {
+                    synchronized(pendingViewTexts) { pendingViewTexts.remove(targetTv) }
+                    val rebuilt = rebuildSpanned(cs, segments, translatedMap)
+                    synchronized(checkedPreDrawTexts) {
+                        checkedPreDrawTexts[targetTv] = rebuilt.toString()
+                    }
+                    applySafely { applyTranslated(targetTv, rebuilt) }
+                }
+            }
         }
     }
 
