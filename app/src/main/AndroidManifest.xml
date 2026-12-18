@@ -84,7 +84,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Floating smart Chinese search assistant and live screen image OCR overlay" />
+                android:value="Floating smart Chinese search assistant bubble" />
         </service>
 
         <service

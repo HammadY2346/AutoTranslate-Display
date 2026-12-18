@@ -34,21 +34,18 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.autotranslate.display.R
 import com.autotranslate.display.accessibility.ScreenTranslateAccessibilityService
-import com.autotranslate.display.ocr.ScreenOcrTranslator
 import com.autotranslate.display.search.SmartChineseSearchEngine
 import com.autotranslate.display.ui.MainActivity
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
 /**
- * Draggable over-screen floating assistant bubble providing:
- * 1. Smart Chinese Search helper (English prompt -> idiomatic CoolApk/BBS Chinese queries + Auto-Fill)
- * 2. 1-Tap Live Screen Image OCR translation overlay
+ * Draggable over-screen floating Smart Chinese Search bubble:
+ * Converts English prompts into idiomatic CoolApk/BBS Chinese search queries with 1-tap Auto-Fill & Copy.
  */
 class FloatingAssistService : Service() {
 
     private lateinit var windowManager: WindowManager
-    private lateinit var ocrOverlay: ImageOcrOverlayManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
@@ -62,7 +59,6 @@ class FloatingAssistService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        ocrOverlay = ImageOcrOverlayManager(this)
         createNotificationChannel()
     }
 
@@ -102,7 +98,7 @@ class FloatingAssistService : Service() {
         if (bubbleView != null) return
 
         val bubble = TextView(this).apply {
-            text = "译 • Assist"
+            text = "译 • Search"
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             setPadding(24, 16, 24, 16)
@@ -221,22 +217,10 @@ class FloatingAssistService : Service() {
         }
 
         val title = TextView(this).apply {
-            text = "Smart Chinese Search & OCR"
+            text = "Smart Chinese Search"
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        val ocrBtn = Button(this).apply {
-            text = "Scan Images"
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            setPadding(18, 6, 18, 6)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#16A34A"))
-                cornerRadius = 20f
-            }
-            setOnClickListener { triggerScreenOcr() }
         }
 
         val closeBtn = Button(this).apply {
@@ -249,7 +233,6 @@ class FloatingAssistService : Service() {
         }
 
         header.addView(title)
-        header.addView(ocrBtn)
         header.addView(closeBtn)
         root.addView(header)
 
@@ -470,28 +453,6 @@ class FloatingAssistService : Service() {
         return card
     }
 
-    private fun triggerScreenOcr() {
-        hidePanel()
-        ocrOverlay.dismiss()
-        bubbleView?.visibility = View.GONE
-        Toast.makeText(this, "Scanning screen images...", Toast.LENGTH_SHORT).show()
-
-        mainHandler.postDelayed({
-            ScreenOcrTranslator.captureAndTranslateScreen(this) { blocks, error ->
-                bubbleView?.visibility = View.VISIBLE
-                if (blocks.isNotEmpty()) {
-                    ocrOverlay.show(blocks)
-                } else {
-                    Toast.makeText(
-                        this,
-                        error ?: "No Chinese image text found",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
-        }, 160L)
-    }
-
     private fun copyToClipboard(text: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Chinese Search", text))
@@ -514,8 +475,8 @@ class FloatingAssistService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_translate)
-            .setContentTitle("AutoTranslate Assist Bubble Active")
-            .setContentText("Tap floating '译 • Assist' pill for Image OCR & Smart Chinese Search")
+            .setContentTitle("AutoTranslate Search Bubble Active")
+            .setContentText("Tap floating '译 • Search' pill for Smart Chinese Search")
             .setOngoing(true)
             .setContentIntent(openIntent)
             .addAction(0, "Stop", stopIntent)
@@ -529,7 +490,7 @@ class FloatingAssistService : Service() {
                 "AutoTranslate Floating Assist",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Floating bubble for Smart Chinese Search and Image OCR"
+                description = "Floating bubble for Smart Chinese Search"
             }
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
@@ -539,7 +500,6 @@ class FloatingAssistService : Service() {
         isRunning = false
         mainHandler.removeCallbacksAndMessages(null)
         hidePanel()
-        ocrOverlay.dismiss()
         bubbleView?.let {
             try {
                 windowManager.removeViewImmediate(it)

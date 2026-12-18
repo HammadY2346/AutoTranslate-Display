@@ -102,7 +102,7 @@
                     android:layout_marginTop="8dp"
                     android:background="@drawable/bg_status_chip"
                     android:padding="10dp"
-                    android:text="Floating Assist (Image OCR + Smart Search): Stopped"
+                    android:text="Floating Smart Chinese Search: Stopped"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp" />
 
@@ -146,7 +146,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Start Floating Bubble (Image OCR &amp; Search)" />
+                    android:text="Start Floating Search Bubble" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

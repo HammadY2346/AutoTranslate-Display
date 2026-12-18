@@ -229,17 +229,17 @@ class MainActivity : AppCompatActivity() {
 
         val assistRunning = FloatingAssistService.isRunning
         binding.tvFloatingAssistStatus.text = if (assistRunning) {
-            "Floating Assist (Image OCR + Smart Search): RUNNING"
+            "Floating Smart Chinese Search: RUNNING"
         } else {
-            "Floating Assist (Image OCR + Smart Search): Stopped"
+            "Floating Smart Chinese Search: Stopped"
         }
         binding.tvFloatingAssistStatus.setTextColor(
             ContextCompat.getColor(this, if (assistRunning) R.color.accent_green else R.color.text_secondary)
         )
         binding.btnToggleFloatingAssist.text = if (assistRunning) {
-            "Stop Floating Bubble"
+            "Stop Floating Search Bubble"
         } else {
-            "Start Floating Bubble (Image OCR & Search)"
+            "Start Floating Search Bubble"
         }
 
         lifecycleScope.launch {

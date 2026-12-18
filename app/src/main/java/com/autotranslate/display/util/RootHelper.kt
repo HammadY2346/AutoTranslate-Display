@@ -2,13 +2,10 @@ package com.autotranslate.display.util
 
 import android.content.ComponentName
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import com.autotranslate.display.accessibility.ScreenTranslateAccessibilityService
 import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Root helper for checking su availability and auto-enabling Accessibility / permissions.
@@ -61,31 +58,5 @@ object RootHelper {
 
     fun grantOverlayPermissionViaRoot(context: Context): SuResult {
         return runSu("appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow")
-    }
-
-    fun captureScreenBitmapViaRoot(): Bitmap? {
-        var process: Process? = null
-        return try {
-            process = ProcessBuilder("su", "-c", "screencap -p").start()
-            val bytesRef = AtomicReference<ByteArray?>()
-            val readerThread = Thread {
-                try {
-                    bytesRef.set(process.inputStream.readBytes())
-                } catch (_: Throwable) {
-                }
-            }.apply { start() }
-            val finished = process.waitFor(6, TimeUnit.SECONDS)
-            if (!finished) {
-                process.destroyForcibly()
-                return null
-            }
-            readerThread.join(1000)
-            val bytes = bytesRef.get() ?: return null
-            if (bytes.isEmpty()) return null
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        } catch (_: Exception) {
-            process?.destroyForcibly()
-            null
-        }
     }
 }

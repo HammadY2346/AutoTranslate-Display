@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build & Release Android APK
 
 on:
   push:
@@ -32,25 +32,27 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Run unit tests and assemble APKs
-        run: gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon --stacktrace
+      - name: Run unit tests and assemble signed release APK
+        run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
-      - name: Rename debug APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk
+      - name: Package versioned APK
+        id: pkg
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "AutoTranslateDisplay-v${VERSION}.apk"
 
-      - name: Publish APKs to GitHub Release
+      - name: Publish versioned GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view latest-build >/dev/null 2>&1; then
-            gh release upload latest-build \
-              app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk \
-              app/build/outputs/apk/release/app-release-unsigned.apk \
-              --clobber
+          TAG="v${{ steps.pkg.outputs.version }}"
+          APK="AutoTranslateDisplay-v${{ steps.pkg.outputs.version }}.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create latest-build \
-              app/build/outputs/apk/debug/AutoTranslateDisplay-debug.apk \
-              app/build/outputs/apk/release/app-release-unsigned.apk \
-              --title "AutoTranslate Display (Latest Build)" \
-              --notes "Automated CI build with unit tests passed. Install AutoTranslateDisplay-debug.apk on Android 8.0+."
+            gh release create "$TAG" "$APK" \
+              --latest \
+              --title "AutoTranslate Display $TAG" \
+              --notes "Automated CI release with unit tests passing. Install \`$APK\` on Android 8.0+ (API 26+)."
           fi

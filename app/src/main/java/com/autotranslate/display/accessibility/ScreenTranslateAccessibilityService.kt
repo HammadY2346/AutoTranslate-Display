@@ -1,13 +1,10 @@
 package com.autotranslate.display.accessibility
 
 import android.accessibilityservice.AccessibilityService
-import android.graphics.Bitmap
 import android.graphics.Rect
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.autotranslate.display.data.PrefsManager
@@ -172,41 +169,6 @@ class ScreenTranslateAccessibilityService : AccessibilityService() {
             if (found != null) return found
         }
         return null
-    }
-
-    fun captureScreenViaAccessibility(callback: (Bitmap?) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            callback(null)
-            return
-        }
-        try {
-            takeScreenshot(
-                Display.DEFAULT_DISPLAY,
-                mainExecutor,
-                object : TakeScreenshotCallback {
-                    override fun onSuccess(screenshot: ScreenshotResult) {
-                        val hwBuffer = screenshot.hardwareBuffer
-                        val colorSpace = screenshot.colorSpace
-                        var bitmap: Bitmap? = null
-                        try {
-                            val hwBitmap = Bitmap.wrapHardwareBuffer(hwBuffer, colorSpace)
-                            bitmap = hwBitmap?.copy(Bitmap.Config.ARGB_8888, false)
-                            hwBitmap?.recycle()
-                        } catch (_: Throwable) {
-                        } finally {
-                            hwBuffer.close()
-                        }
-                        callback(bitmap)
-                    }
-
-                    override fun onFailure(errorCode: Int) {
-                        callback(null)
-                    }
-                }
-            )
-        } catch (_: Throwable) {
-            callback(null)
-        }
     }
 
     override fun onInterrupt() {
