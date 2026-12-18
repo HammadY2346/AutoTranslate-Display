@@ -1,7 +1,7 @@
 # AutoTranslate Display
 
-[![Latest Release](https://img.shields.io/github/v/release/HammadY2346/AutoTranslateDisplay?label=Download%20APK&color=22c55e)](https://github.com/HammadY2346/AutoTranslateDisplay/releases/latest)
-[![Build CI](https://github.com/HammadY2346/AutoTranslateDisplay/actions/workflows/build.yml/badge.svg)](https://github.com/HammadY2346/AutoTranslateDisplay/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/HammadY2346/AutoTranslate-Display?label=Download%20APK&color=22c55e)](https://github.com/HammadY2346/AutoTranslate-Display/releases/latest)
+[![Build CI](https://github.com/HammadY2346/AutoTranslate-Display/actions/workflows/build.yml/badge.svg)](https://github.com/HammadY2346/AutoTranslate-Display/actions/workflows/build.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-informational)](https://developer.android.com)
 
@@ -13,7 +13,7 @@ Instead of manually taking screenshots or tapping floating bubbles for every pos
 
 ## Download
 
-Get the latest signed, ready-to-install APK directly from **[GitHub Releases](https://github.com/HammadY2346/AutoTranslateDisplay/releases/latest)** (`AutoTranslateDisplay-vX.Y.Z.apk`, Android 8.0+ / API 26+).
+Get the latest signed, ready-to-install APK directly from **[GitHub Releases](https://github.com/HammadY2346/AutoTranslate-Display/releases/latest)** (`AutoTranslateDisplay-vX.Y.Z.apk`, Android 8.0+ / API 26+).
 
 ---
 
